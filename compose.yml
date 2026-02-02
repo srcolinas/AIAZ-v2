@@ -1,0 +1,94 @@
+# Teyuna - The Lost City
+# Docker Compose configuration for local development and demo
+
+services:
+  # Game server backend
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - TEYUNA_ENVIRONMENT=development
+      - TEYUNA_LOGLEVEL=INFO
+      - TEYUNA_JWT_SECRET=${TEYUNA_JWT_SECRET:-development-secret-change-me}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  # Frontend web UI
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # AI Player 1
+  ai-player-1:
+    build:
+      context: ./ai_client
+      dockerfile: Dockerfile
+    environment:
+      - TEYUNA_AI_SERVER_URL=http://backend:8000
+      - TEYUNA_AI_WS_URL=ws://backend:8000
+      - TEYUNA_AI_PLAYER_NAME=AI Kogi
+      - TEYUNA_AI_MODEL_PROVIDER=${AI_MODEL_PROVIDER:-openai}
+      - TEYUNA_AI_MODEL_NAME=${AI_MODEL_NAME:-gpt-4}
+      - TEYUNA_AI_OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - TEYUNA_AI_ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - TEYUNA_AI_THINK_TIME_MS=2000
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # AI Player 2
+  ai-player-2:
+    build:
+      context: ./ai_client
+      dockerfile: Dockerfile
+    environment:
+      - TEYUNA_AI_SERVER_URL=http://backend:8000
+      - TEYUNA_AI_WS_URL=ws://backend:8000
+      - TEYUNA_AI_PLAYER_NAME=AI Arhuaco
+      - TEYUNA_AI_MODEL_PROVIDER=${AI_MODEL_PROVIDER:-openai}
+      - TEYUNA_AI_MODEL_NAME=${AI_MODEL_NAME:-gpt-4}
+      - TEYUNA_AI_OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - TEYUNA_AI_ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - TEYUNA_AI_THINK_TIME_MS=2500
+    depends_on:
+      backend:
+        condition: service_healthy
+      ai-player-1:
+        condition: service_started
+    restart: unless-stopped
+
+  # AI Player 3
+  ai-player-3:
+    build:
+      context: ./ai_client
+      dockerfile: Dockerfile
+    environment:
+      - TEYUNA_AI_SERVER_URL=http://backend:8000
+      - TEYUNA_AI_WS_URL=ws://backend:8000
+      - TEYUNA_AI_PLAYER_NAME=AI Wiwa
+      - TEYUNA_AI_MODEL_PROVIDER=${AI_MODEL_PROVIDER:-openai}
+      - TEYUNA_AI_MODEL_NAME=${AI_MODEL_NAME:-gpt-4}
+      - TEYUNA_AI_OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - TEYUNA_AI_ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - TEYUNA_AI_THINK_TIME_MS=3000
+    depends_on:
+      backend:
+        condition: service_healthy
+      ai-player-2:
+        condition: service_started
+    restart: unless-stopped
